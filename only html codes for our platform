@@ -1,0 +1,1502 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrustFundr v2.0 – Interactive Platform Preview (PRD Complete)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel for in-browser JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    @keyframes pulse-slow { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.75; } }
+    .watermark-anim { animation: pulse-slow 4s infinite; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- Crisp Inline SVG Icon Component ---
+    const Icon = ({ name, size = 18, className = "" }) => {
+      const icons = {
+        shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+        check: <polyline points="20 6 9 17 4 12" />,
+        alert: <><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></>,
+        video: <><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></>,
+        users: <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+        chart: <><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></>,
+        folder: <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />,
+        lock: <><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
+        heart: <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />,
+        x: <><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>,
+        zap: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />,
+        file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></>,
+        briefcase: <><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></>,
+        search: <><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></>,
+        link: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></>,
+        calendar: <><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></>,
+        dollar: <><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></>,
+        eye: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></>,
+        sparkles: <path d="M12 3l1.912 5.813a2 2 0 001.275 1.275L21 12l-5.813 1.912a2 2 0 00-1.275 1.275L12 21l-1.912-5.813a2 2 0 00-1.275-1.275L3 12l5.813-1.912a2 2 0 001.275-1.275L12 3z" />,
+      };
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+        >
+          {icons[name] || icons.shield}
+        </svg>
+      );
+    };
+
+    // --- Initial Mock Data matching PRD v2.0 Personas ---
+    const INITIAL_INVESTORS = [
+      {
+        id: 'inv-1',
+        name: 'James Mercer',
+        persona: 'Angel Investor',
+        firm: 'Mercer Tech Angels',
+        avatar: 'JM',
+        verified: true,
+        accredited: true,
+        lastCheckMonthsAgo: 1,
+        checkSizeMin: 50000,
+        checkSizeMax: 250000,
+        typicalCheck: 100000,
+        stages: ['Seed', 'Pre-Seed'],
+        sectors: ['SaaS', 'AI', 'FinTech'],
+        geo: 'US / Remote',
+        leadOrFollow: 'Follow / Co-Invest',
+        scores: { stage: 40, checkSize: 28, sector: 20, geo: 10, total: 98 },
+        riskProfile: {
+          activityScore: 96,
+          introToMeetingRate: 68,
+          meetingToTermSheetRate: 18,
+          founderFeedbackScore: 4.9,
+          termDriftAlerts: 0
+        },
+        founderInterested: true,
+        investorInterested: true, // Pre-matched mutual interest demo
+        bio: 'Active operator-angel. 22 seed checks written. Fast 48-hr diligence turnaround.'
+      },
+      {
+        id: 'inv-2',
+        name: 'Priya Patel',
+        persona: 'VC Analyst',
+        firm: 'Apex Frontier Ventures',
+        avatar: 'PP',
+        verified: true,
+        accredited: true,
+        lastCheckMonthsAgo: 2,
+        checkSizeMin: 250000,
+        checkSizeMax: 1500000,
+        typicalCheck: 500000,
+        stages: ['Seed', 'Series A'],
+        sectors: ['SaaS', 'B2B', 'Cloud'],
+        geo: 'North America',
+        leadOrFollow: 'Lead Investor',
+        scores: { stage: 40, checkSize: 30, sector: 18, geo: 8, total: 96 },
+        riskProfile: {
+          activityScore: 91,
+          introToMeetingRate: 54,
+          meetingToTermSheetRate: 14,
+          founderFeedbackScore: 4.7,
+          termDriftAlerts: 0
+        },
+        founderInterested: false,
+        investorInterested: true, // Waiting on Emma to click Interested!
+        bio: 'Sourcing 5 high-conviction B2B SaaS Seed deals per quarter. Lead checks $500k+.'
+      },
+      {
+        id: 'inv-3',
+        name: 'Carlos Rivera',
+        persona: 'Syndicate Lead',
+        firm: 'LatAm & US SaaS Syndicate',
+        avatar: 'CR',
+        verified: true,
+        accredited: true,
+        lastCheckMonthsAgo: 0.5,
+        checkSizeMin: 100000,
+        checkSizeMax: 400000,
+        typicalCheck: 250000,
+        stages: ['Pre-Seed', 'Seed'],
+        sectors: ['SaaS', 'FinTech', 'Marketplaces'],
+        geo: 'Global',
+        leadOrFollow: 'Syndicate Lead',
+        scores: { stage: 38, checkSize: 26, sector: 16, geo: 10, total: 90 },
+        riskProfile: {
+          activityScore: 99,
+          introToMeetingRate: 72,
+          meetingToTermSheetRate: 25,
+          founderFeedbackScore: 4.8,
+          termDriftAlerts: 1
+        },
+        founderInterested: false,
+        investorInterested: false,
+        bio: 'Pooling capital from 340+ accredited LPs. Can fill $250k allocations in 10 days.'
+      }
+    ];
+
+    const INITIAL_DOCUMENTS = [
+      { id: 'doc-1', name: 'Stripe_MRR_Export_Q1_2025.pdf', category: 'Financial', verified: true, source: 'Stripe API + PDF', hash: '0x8f94e2b...c41a', chain: 'Ethereum', date: '2 days ago', watermark: true },
+      { id: 'doc-2', name: 'Delaware_C_Corp_Charter.pdf', category: 'Legal', verified: true, source: 'OpenCorporates', hash: '0x3a71d90...90b2', chain: 'Ethereum', date: '5 days ago', watermark: true },
+      { id: 'doc-3', name: 'Enterprise_Customer_Contracts.zip', category: 'Traction', verified: true, source: 'Mandatory Proof', hash: '5K8p9xW...v7Qm', chain: 'Solana', date: '1 day ago', watermark: true },
+      { id: 'doc-4', name: 'IP_Assignment_Agreements.pdf', category: 'Team', verified: false, source: 'Pending Upload', hash: null, chain: null, date: 'Missing', watermark: false }
+    ];
+
+    function App() {
+      // Global Role Switcher based on PRD Personas
+      const [activePersona, setActivePersona] = useState('emma'); // 'emma' (Founder), 'priya' (VC), 'carlos' (Syndicate)
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [toastMessage, setToastMessage] = useState(null);
+      const [pricingModal, setPricingModal] = useState(false);
+
+      // Matching State
+      const [investors, setInvestors] = useState(INITIAL_INVESTORS);
+
+      // Video Pitch & Feedback State (FR-21 to FR-28)
+      const [videoAccessTier, setVideoAccessTier] = useState('investor_only');
+      const [aiEnhanced, setAiEnhanced] = useState(true);
+      const [highlightMode, setHighlightMode] = useState(false);
+      const [playbackSpeed, setPlaybackSpeed] = useState(1);
+      const [currentVideoTime, setCurrentVideoTime] = useState('0:00 - Problem');
+      const [skipFeedback, setSkipFeedback] = useState(false);
+      const [blockedDomains, setBlockedDomains] = useState(['@rivalcloud.io', '@copycatsaas.com']);
+      const [newBlockedDomain, setNewBlockedDomain] = useState('');
+      const [selectedFeedbackTags, setSelectedFeedbackTags] = useState([]);
+      const [interestSlider, setInterestSlider] = useState(78);
+      const [feedbackList, setFeedbackList] = useState([
+        { tags: ['Valuation slightly high', 'Strong technical team'], score: 82 },
+        { tags: ['Traction too low for Series A', 'Great product demo'], score: 65 },
+        { tags: ['Valuation slightly high', 'Need clearer GTM CAC'], score: 74 },
+        { tags: ['Need clearer GTM CAC'], score: 70 },
+        { tags: ['Valuation slightly high', 'Need clearer GTM CAC'], score: 85 },
+      ]);
+
+      // Data Room & Blockchain Vault State (FR-3, FR-7, FR-17-20)
+      const [docs, setDocs] = useState(INITIAL_DOCUMENTS);
+      const [qaList, setQaList] = useState([
+        { id: 1, q: 'What is your net dollar retention (NDR) over the last 12 months?', a: '118% net retention across our 42 mid-market accounts, verified via Stripe Connect.', scope: 'Public', askedBy: 'Priya Patel (Apex VC)' },
+        { id: 2, q: 'Can you share the top 3 customer concentration breakdown?', a: 'Top customer is 11% of ARR; top 5 customers represent 34% of ARR. Full contract audit in VDR.', scope: 'NDA-Protected', askedBy: 'James Mercer (Angel)' }
+      ]);
+      const [newQuestion, setNewQuestion] = useState('');
+
+      // Term Sheet Drift State (FR-27)
+      const [termVersion, setTermVersion] = useState('drifted'); // 'initial' vs 'drifted'
+      const [driftExplanation, setDriftExplanation] = useState('Adjusted pre-money valuation from $6.0M to $5.2M due to Q1 enterprise sales cycle lengthening from 30 to 60 days.');
+
+      // Syndicate & Pro-Rata State (FR-29, FR-30, FR-32)
+      const [syndicateCommitted, setSyndicateCommitted] = useState(195000);
+      const [myCommitment, setMyCommitment] = useState(25000);
+      const [proRataExercised, setProRataExercised] = useState(false);
+      const [monthlyReportSent, setMonthlyReportSent] = useState(false);
+
+      const showToast = (msg) => {
+        setToastMessage(msg);
+        setTimeout(() => setToastMessage(null), 3800);
+      };
+
+      // Mutual Interest Handler (FR-10)
+      const handleExpressInterest = (id) => {
+        setInvestors(prev => prev.map(inv => {
+          if (inv.id === id) {
+            const updated = { ...inv, founderInterested: true };
+            if (updated.investorInterested) {
+              showToast(`🎉 Mutual Interest Unlocked with ${inv.name}! Messaging & Meeting Scheduler enabled.`);
+            } else {
+              showToast(`Interest signal sent to ${inv.name}. Awaiting mutual signal.`);
+            }
+            return updated;
+          }
+          return inv;
+        }));
+      };
+
+      // Submit Investor Video Feedback (FR-24)
+      const handleSubmitVideoFeedback = () => {
+        if (selectedFeedbackTags.length === 0) {
+          showToast('Please select at least 1 structured feedback tag.');
+          return;
+        }
+        setFeedbackList([...feedbackList, { tags: selectedFeedbackTags, score: interestSlider }]);
+        setSelectedFeedbackTags([]);
+        showToast('✅ Anonymous structured feedback recorded! (No ghosting)');
+      };
+
+      // Upload & Hash Document to Blockchain (FR-7)
+      const handleUploadAndHash = () => {
+        const randomHash = '0x' + Array.from({length: 12}, () => Math.floor(Math.random()*16).toString(16)).join('') + '...f92a';
+        const newDoc = {
+          id: 'doc-' + Date.now(),
+          name: 'IP_Assignment_Signed_2025.pdf',
+          category: 'Team',
+          verified: true,
+          source: 'DocuSign + Vault',
+          hash: randomHash,
+          chain: 'Ethereum',
+          date: 'Just now',
+          watermark: true
+        };
+        setDocs(prev => prev.map(d => d.id === 'doc-4' ? newDoc : d));
+        showToast(`⛓️ Document uploaded & anchored to Ethereum! Hash: ${randomHash}`);
+      };
+
+      // Add Blocked Competitor Domain (FR-28)
+      const handleBlockDomain = (e) => {
+        e.preventDefault();
+        if (!newBlockedDomain) return;
+        const formatted = newBlockedDomain.startsWith('@') ? newBlockedDomain : `@${newBlockedDomain}`;
+        setBlockedDomains([...blockedDomains, formatted]);
+        setNewBlockedDomain('');
+        showToast(`🛡️ Blocked ${formatted} from viewing all pitch videos & data rooms.`);
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+          {/* Toast Notification */}
+          {toastMessage && (
+            <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-5 py-3.5 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 max-w-md animate-bounce">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+              <span className="text-sm font-medium">{toastMessage}</span>
+            </div>
+          )}
+
+          {/* Top Navigation & Persona Switcher */}
+          <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center font-extrabold text-lg shadow-md">
+                  TF
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-lg tracking-tight">TrustFundr</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 font-semibold">
+                      PRD v2.0 Live Preview
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400">Verified Data • Anti-Fabrication • Mutual Matching • Syndicate & Pro-Rata</p>
+                </div>
+              </div>
+
+              {/* Interactive Persona Switcher */}
+              <div className="flex items-center gap-2 bg-slate-800/90 p-1.5 rounded-xl border border-slate-700">
+                <span className="text-xs text-slate-400 px-2 font-medium hidden sm:inline">Preview Persona:</span>
+                <button
+                  onClick={() => { setActivePersona('emma'); showToast('Switched to Emma (Seed SaaS Founder)'); }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    activePersona === 'emma' ? 'bg-indigo-600 text-white shadow' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  👩‍💻 Emma (Founder)
+                </button>
+                <button
+                  onClick={() => { setActivePersona('priya'); showToast('Switched to Priya (VC Analyst) & James (Angel)'); }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    activePersona === 'priya' ? 'bg-emerald-600 text-white shadow' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  💼 Priya / James (Investor)
+                </button>
+                <button
+                  onClick={() => { setActivePersona('carlos'); setActiveTab('syndicates'); showToast('Switched to Carlos (Syndicate Lead)'); }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                    activePersona === 'carlos' ? 'bg-amber-600 text-white shadow' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  🤝 Carlos (Syndicate Lead)
+                </button>
+              </div>
+
+              {/* Pricing & Tier Trigger */}
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setPricingModal(true)}
+                  className="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3 py-2 rounded-lg font-medium flex items-center gap-1.5 transition"
+                >
+                  <Icon name="dollar" size={14} className="text-emerald-400" />
+                  <span>Pricing & Micro-Tx (FR-13/14)</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Module Navigation Bar */}
+            <div className="bg-slate-950/60 border-t border-slate-800/80">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 flex overflow-x-auto custom-scroll gap-1 py-1.5">
+                {[
+                  { id: 'dashboard', label: '1. Pulse & Verification', icon: 'shield', fr: 'FR 1-6' },
+                  { id: 'matching', label: '2. Smart Matching', icon: 'heart', fr: 'FR 8-10, 16' },
+                  { id: 'video', label: '3. Video Pitch & Feedback', icon: 'video', fr: 'FR 21-26, 28' },
+                  { id: 'risk', label: '4. Risk & Term Drift', icon: 'chart', fr: 'FR 15, 27' },
+                  { id: 'dataroom', label: '5. DD, Scraper & Vault', icon: 'lock', fr: 'FR 7, 17-20' },
+                  { id: 'syndicates', label: '6. Syndicates, Pro-Rata & Portfolio', icon: 'users', fr: 'FR 29-34' },
+                ].map(tab => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
+                      activeTab === tab.id
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <Icon name={tab.icon} size={15} />
+                    <span>{tab.label}</span>
+                    <span className={`text-[10px] px-1.5 py-0.2 rounded ${activeTab === tab.id ? 'bg-indigo-800 text-indigo-200' : 'bg-slate-800 text-slate-400'}`}>
+                      {tab.fr}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </header>
+
+          {/* Main Content Container */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+            {/* =====================================================================
+                TAB 1: PULSE DASHBOARD, ONBOARDING & ANTI-FABRICATION (FR 1-6, 11)
+               ===================================================================== */}
+            {activeTab === 'dashboard' && (
+              <div className="space-y-6">
+                {/* Top Persona Banner */}
+                <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+                  <div className="flex items-start gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xl shrink-0">
+                      {activePersona === 'emma' ? 'EM' : activePersona === 'priya' ? 'PP' : 'CR'}
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h1 className="text-xl font-bold text-slate-900">
+                          {activePersona === 'emma'
+                            ? 'Emma — Founder & CEO @ CloudPulse AI (Seed SaaS)'
+                            : activePersona === 'priya'
+                            ? 'Priya Patel — VC Analyst @ Apex Frontier Ventures'
+                            : 'Carlos Rivera — Lead @ LatAm & US SaaS Syndicate'}
+                        </h1>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                          <Icon name="check" size={12} /> Persona KYC & LinkedIn Verified
+                        </span>
+                      </div>
+                      <p className="text-sm text-slate-600 mt-1">
+                        {activePersona === 'emma'
+                          ? 'Raising $500k Seed Round • $28,400 MRR (Stripe Verified) • 14 Months Runway • 92% Profile Completeness (Verified Tier)'
+                          : 'Active Check-Writer (Last Deal: 18 days ago) • Check Size: $250k–$1.5M • Mandatory Fields Valid for 74 Days'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      onClick={() => setActiveTab('matching')}
+                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition"
+                    >
+                      Explore Mutual Matches →
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('video')}
+                      className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition"
+                    >
+                      Open Video Studio
+                    </button>
+                  </div>
+                </div>
+
+                {/* KPI Pulse Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {[
+                    { label: 'Verified MRR (Stripe API)', val: '$28,400', sub: '+14.2% MoM • Proof Attached', color: 'text-emerald-600', badge: 'FR-3 & FR-4' },
+                    { label: 'Matched Active Investors', val: '48 Fits', sub: '2 Mutual Interest Unlocked', color: 'text-indigo-600', badge: 'FR-8 & FR-10' },
+                    { label: 'Startup Risk Score', val: '24 / 100', sub: 'Low Risk (Top 15% of Seed SaaS)', color: 'text-blue-600', badge: 'FR-15' },
+                    { label: 'Video Pitch Feedback Rate', val: '44%', sub: '5 Anonymous Structured Tags', color: 'text-amber-600', badge: 'FR-24' },
+                  ].map((kpi, idx) => (
+                    <div key={idx} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                      <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
+                        <span>{kpi.label}</span>
+                        <span className="px-2 py-0.5 bg-slate-100 rounded text-[10px] font-semibold text-slate-600">{kpi.badge}</span>
+                      </div>
+                      <div className={`text-2xl font-extrabold mt-2 ${kpi.color}`}>{kpi.val}</div>
+                      <div className="text-xs text-slate-500 mt-1">{kpi.sub}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Two-Column Verification & Anti-Fabrication Engine */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* API Cross-Verification & Claims Proof (FR-3, FR-4) */}
+                  <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h2 className="text-base font-bold text-slate-900">API Cross-Verification & Anti-Fabrication Engine (FR-3, FR-4, FR-5)</h2>
+                        <p className="text-xs text-slate-500">Every traction claim requires mandatory source attachments or live API sync.</p>
+                      </div>
+                      <span className="text-xs font-semibold px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200">
+                        0 Active Discrepancies
+                      </span>
+                    </div>
+
+                    <div className="divide-y divide-slate-100">
+                      {[
+                        { claim: '$28,400 Monthly Recurring Revenue (MRR)', source: 'Stripe Connect Live Sync', status: 'Verified', proof: 'stripe_live_webhook_id_9921', ok: true },
+                        { claim: '42 Active B2B Mid-Market Customers', source: 'QuickBooks + Signed MSA Zip', status: 'Verified', proof: 'Enterprise_Contracts.zip', ok: true },
+                        { claim: '8 Full-Time Engineers & Product Team', source: 'LinkedIn OAuth + GitHub Org API', status: 'Verified', proof: 'github.com/cloudpulse-ai', ok: true },
+                        { claim: ' Delaware C-Corp Good Standing (2023)', source: 'OpenCorporates + PitchBook API', status: 'Verified', proof: 'File #7482910', ok: true },
+                        { claim: 'Q2 Pipeline Claim: $120k LOIs', source: 'Missing Attachment', status: 'Auto-Flagged: Unverified', proof: 'Upload LOI PDF to remove flag', ok: false },
+                      ].map((item, i) => (
+                        <div key={i} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div>
+                            <div className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                              {item.claim}
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              Source: <span className="font-medium text-slate-700">{item.source}</span> • Ref: <code className="bg-slate-100 px-1.5 py-0.5 rounded">{item.proof}</code>
+                            </div>
+                          </div>
+                          <div>
+                            {item.ok ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+                                <Icon name="check" size={12} /> {item.status}
+                              </span>
+                            ) : (
+                              <button
+                                onClick={() => showToast('Uploaded signed LOI PDF. Claim status updated to Pending Review!')}
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition"
+                              >
+                                <Icon name="alert" size={12} /> {item.status} (Fix Now)
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Simplified Penalty Notice (FR-5) */}
+                    <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-start gap-2.5">
+                      <Icon name="shield" size={16} className="text-indigo-600 shrink-0 mt-0.5" />
+                      <div>
+                        <span className="font-semibold text-slate-800">Simplified Trust Policy (FR-5):</span> First minor misstatement triggers a private warning + mandatory correction window. (No public shaming or permanent ID blacklists per PRD v2.0).
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Investor Data Completion & Expiry Tracker (FR-6) */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h2 className="text-base font-bold text-slate-900">Investor Data Freshness (FR-6)</h2>
+                        <span className="text-[11px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-semibold">90-Day Expiry</span>
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        Active investors must verify check-writing status, last deal date, and ticket size every 3 months. Inactive for 18 months → Auto-Archived.
+                      </p>
+
+                      <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Check-Writing Status:</span>
+                          <span className="font-bold text-emerald-700">Actively Deploying</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Last Verified Check Date:</span>
+                          <span className="font-semibold text-slate-800">18 Days Ago (PitchBook Sync)</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Ticket Range:</span>
+                          <span className="font-semibold text-slate-800">$100k – $500k (Lead/Follow)</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Mandatory Field Expiry:</span>
+                          <span className="font-semibold text-indigo-600">Renews in 72 Days</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 pt-2 border-t border-slate-100">
+                      <div className="text-xs font-semibold text-slate-700">Progressive Profiling Tier (FR-2)</div>
+                      <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                        <div className="bg-gradient-to-r from-indigo-600 to-emerald-500 h-full rounded-full" style={{ width: '92%' }}></div>
+                      </div>
+                      <div className="flex justify-between text-[11px] text-slate-500">
+                        <span>MVP Tier (100%)</span>
+                        <span className="font-semibold text-emerald-700">Verified Full Access (92%)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* =====================================================================
+                TAB 2: SMART MATCHING, PREFERENCES & MUTUAL INTEREST (FR 8-10, 16)
+               ===================================================================== */}
+            {activeTab === 'matching' && (
+              <div className="space-y-6">
+                <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">Multi-Criteria Matching & Mutual Interest Engine (FR-8, FR-9, FR-10)</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Weighted Algorithm: <span className="font-semibold text-slate-700">Stage (40%)</span> • <span className="font-semibold text-slate-700">Check Size (30%)</span> • <span className="font-semibold text-slate-700">Sector (20%)</span> • <span className="font-semibold text-slate-700">Geography (10%)</span> + Behavioral Signals
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs bg-indigo-50 text-indigo-800 px-3.5 py-2 rounded-xl border border-indigo-200 font-medium">
+                    <Icon name="lock" size={14} />
+                    <span>Messaging & Calendar unlock ONLY when both sides click "Interested"</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {investors.map((inv) => {
+                    const isMutual = inv.founderInterested && inv.investorInterested;
+                    return (
+                      <div key={inv.id} className={`bg-white rounded-2xl border-2 transition shadow-sm flex flex-col justify-between overflow-hidden ${isMutual ? 'border-emerald-500' : 'border-slate-200'}`}>
+                        <div>
+                          {/* Card Top Header */}
+                          <div className="p-5 bg-slate-900 text-white flex items-start justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-sm">
+                                {inv.avatar}
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-1.5">
+                                  <h3 className="font-bold text-base">{inv.name}</h3>
+                                  <span className="bg-emerald-500/20 text-emerald-300 text-[10px] px-1.5 py-0.5 rounded font-semibold">Verified</span>
+                                </div>
+                                <p className="text-xs text-slate-300">{inv.firm} • {inv.persona}</p>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-xl font-extrabold text-emerald-400">{inv.scores.total}%</div>
+                              <div className="text-[10px] text-slate-400 uppercase tracking-wider">Match Fit</div>
+                            </div>
+                          </div>
+
+                          {/* Weighted Score Breakdown Bar (FR-8) */}
+                          <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 text-[11px] grid grid-cols-4 gap-1 text-center">
+                            <div>
+                              <span className="text-slate-400 block">Stage</span>
+                              <span className="font-bold text-slate-700">{inv.scores.stage}/40</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 block">Check</span>
+                              <span className="font-bold text-slate-700">{inv.scores.checkSize}/30</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 block">Sector</span>
+                              <span className="font-bold text-slate-700">{inv.scores.sector}/20</span>
+                            </div>
+                            <div>
+                              <span className="text-slate-400 block">Geo</span>
+                              <span className="font-bold text-slate-700">{inv.scores.geo}/10</span>
+                            </div>
+                          </div>
+
+                          {/* Investor Details & Risk Profile (FR-16) */}
+                          <div className="p-5 space-y-4">
+                            <p className="text-xs text-slate-600 leading-relaxed">{inv.bio}</p>
+
+                            <div className="grid grid-cols-2 gap-2.5 text-xs">
+                              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                                <span className="text-slate-400 block text-[10px]">Check Size Range</span>
+                                <span className="font-bold text-slate-800">${inv.checkSizeMin/1000}k – ${inv.checkSizeMax/1000}k</span>
+                              </div>
+                              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                                <span className="text-slate-400 block text-[10px]">Last Check Written</span>
+                                <span className="font-bold text-emerald-700">{inv.lastCheckMonthsAgo} mo ago</span>
+                              </div>
+                            </div>
+
+                            {/* Investor Risk Profile Box for Founders (FR-16) */}
+                            <div className="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-2">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[11px] font-bold text-indigo-950 uppercase tracking-wide">
+                                  Investor Risk & Reliability Profile (FR-16)
+                                </span>
+                                <span className="text-xs font-bold text-indigo-700">★ {inv.riskProfile.founderFeedbackScore}/5.0</span>
+                              </div>
+                              <div className="grid grid-cols-3 gap-2 text-center pt-1">
+                                <div className="bg-white p-2 rounded-lg border border-indigo-100">
+                                  <div className="text-xs font-extrabold text-slate-800">{inv.riskProfile.activityScore}/100</div>
+                                  <div className="text-[10px] text-slate-500">Activity</div>
+                                </div>
+                                <div className="bg-white p-2 rounded-lg border border-indigo-100">
+                                  <div className="text-xs font-extrabold text-slate-800">{inv.riskProfile.introToMeetingRate}%</div>
+                                  <div className="text-[10px] text-slate-500">Intro→Meet</div>
+                                </div>
+                                <div className="bg-white p-2 rounded-lg border border-indigo-100">
+                                  <div className="text-xs font-extrabold text-slate-800">{inv.riskProfile.meetingToTermSheetRate}%</div>
+                                  <div className="text-[10px] text-slate-500">Meet→Term</div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Mutual Interest Action Footer (FR-10) */}
+                        <div className="p-5 pt-0">
+                          {isMutual ? (
+                            <div className="space-y-2">
+                              <div className="w-full py-2 px-3 bg-emerald-100 text-emerald-900 rounded-xl text-xs font-bold text-center flex items-center justify-center gap-1.5">
+                                <Icon name="check" size={15} /> Mutual Interest Unlocked!
+                              </div>
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  onClick={() => showToast(`Opened direct encrypted chat with ${inv.name}.`)}
+                                  className="py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition"
+                                >
+                                  💬 Message
+                                </button>
+                                <button
+                                  onClick={() => showToast(`Calendly / Meeting slot booked with ${inv.name} for Thursday 2:00 PM!`)}
+                                  className="py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold transition"
+                                >
+                                  📅 Book Meeting
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              {inv.investorInterested && !inv.founderInterested && (
+                                <div className="text-[11px] text-center text-emerald-700 font-semibold bg-emerald-50 py-1 rounded-lg">
+                                  ✨ {inv.name} already clicked "Interested" in your startup!
+                                </div>
+                              )}
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => showToast('Passed on match. Behavioral signal saved to refine algorithm.')}
+                                  className="w-1/3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition"
+                                >
+                                  Pass
+                                </button>
+                                <button
+                                  disabled={inv.founderInterested}
+                                  onClick={() => handleExpressInterest(inv.id)}
+                                  className={`w-2/3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                                    inv.founderInterested
+                                      ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                                      : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm'
+                                  }`}
+                                >
+                                  <Icon name="heart" size={14} />
+                                  <span>{inv.founderInterested ? 'Interest Sent (Waiting)' : 'Click Interested ($0 Free Tier)'}</span>
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* =====================================================================
+                TAB 3: VIDEO PITCH STUDIO, DRM & STRUCTURED FEEDBACK (FR 21-26, 28)
+               ===================================================================== */}
+            {activeTab === 'video' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Left 2 Columns: Video Player with Teleprompter, Slide Overlay, Watermark & Timestamps */}
+                  <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                    {/* Video Studio Header */}
+                    <div className="p-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Icon name="video" size={18} className="text-indigo-400" />
+                        <span className="font-bold text-sm">CloudPulse AI — Seed Video Pitch</span>
+                        {aiEnhanced && (
+                          <span className="text-[11px] bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 px-2 py-0.5 rounded-full font-semibold">
+                            ✨ AI Enhanced ($0.99 Paid)
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Tiered Video Access Selector (FR-26) */}
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className="text-slate-400">Access Tier (FR-26):</span>
+                        <select
+                          value={videoAccessTier}
+                          onChange={(e) => { setVideoAccessTier(e.target.value); showToast(`Video security updated to: ${e.target.value}`); }}
+                          className="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white"
+                        >
+                          <option value="teaser_public">Level 1: Public 30s Teaser</option>
+                          <option value="investor_only">Level 2: Verified Investor (Watermark + DRM)</option>
+                          <option value="nda_protected">Level 3: One-Time e-NDA (7-Day Expiry)</option>
+                          <option value="vdr">Level 4: Top-Secret VDR</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Simulated Video Canvas with Slide Overlay & Dynamic DRM Watermark */}
+                    <div className="relative bg-slate-950 h-80 sm:h-96 flex flex-col justify-between p-6 text-white select-none overflow-hidden">
+                      {/* Dynamic Investor Watermark & IP Log (FR-26) */}
+                      {videoAccessTier !== 'teaser_public' && (
+                        <div className="absolute inset-0 pointer-events-none flex items-center justify-center watermark-anim z-20">
+                          <div className="rotate-[-18deg] border-2 border-white/20 px-6 py-2 rounded-xl text-white/30 font-mono text-xs sm:text-sm tracking-widest uppercase">
+                            DRM WATERMARK • VIEWER: PRIYA@APEXVC.COM • IP: 198.51.100.42 • {new Date().toLocaleDateString()}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Top Overlay: Teleprompter & Real-Time AI Coaching Tips (FR-21) */}
+                      <div className="flex flex-wrap items-start justify-between gap-4 z-10">
+                        <div className="bg-slate-900/80 backdrop-blur border border-slate-700/80 rounded-xl p-3 max-w-md">
+                          <div className="text-[10px] uppercase tracking-wider text-indigo-400 font-bold mb-1">
+                            Guided Teleprompter Script • {currentVideoTime}
+                          </div>
+                          <p className="text-xs text-slate-200 leading-relaxed">
+                            "Mid-market DevOps teams waste 28% of cloud spend on idle Kubernetes clusters. CloudPulse automates rightsizing in 1 click, reaching $28.4k MRR in 5 months..."
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col gap-1.5 text-right">
+                          <span className="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 px-2.5 py-1 rounded-lg text-[11px] font-semibold">
+                            👁️ Coach: Eye contact 94% (Great)
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 px-2.5 py-1 rounded-lg text-[11px] font-semibold">
+                            🎙️ Pace: 138 WPM (Optimal)
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Center Split: Speaker + Pitch Deck Slide Overlay (FR-21) */}
+                      <div className="my-auto grid grid-cols-1 sm:grid-cols-2 gap-4 items-center z-10">
+                        <div className="flex items-center gap-3 bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                          <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center font-bold text-lg shrink-0">
+                            EM
+                          </div>
+                          <div>
+                            <div className="text-sm font-bold">Emma (Founder Pitch)</div>
+                            <div className="text-xs text-slate-400">
+                              {highlightMode ? '⚡ Playing 45s AI Smart Highlight Reel' : 'Playing Full 3:00 Structured Pitch'}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="bg-indigo-950/70 border border-indigo-500/40 p-3.5 rounded-xl">
+                          <div className="text-[10px] text-indigo-300 font-bold uppercase">Synced Deck Slide Overlay</div>
+                          <div className="text-sm font-bold text-white mt-0.5">{currentVideoTime}</div>
+                          <div className="text-xs text-indigo-200 mt-1">$28.4k MRR • 118% NDR • $500k Seed Ask</div>
+                        </div>
+                      </div>
+
+                      {/* Bottom Player Bar: Interactive Timestamp Index & Speed Control (FR-23) */}
+                      <div className="z-10 space-y-2 bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            {[
+                              '0:00 - Problem',
+                              '0:45 - Solution',
+                              '1:20 - Traction ($28k MRR)',
+                              '2:10 - Team',
+                              '2:40 - $500k Ask'
+                            ].map((ts) => (
+                              <button
+                                key={ts}
+                                onClick={() => setCurrentVideoTime(ts)}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                                  currentVideoTime === ts ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                                }`}
+                              >
+                                {ts}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => { setHighlightMode(!highlightMode); showToast(highlightMode ? 'Switched to Full Video' : 'AI extracted 45-second Smart Highlight Reel!'); }}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                                highlightMode ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-amber-300'
+                              }`}
+                            >
+                              ⚡ {highlightMode ? 'Highlight Reel Active' : 'Smart 45s Highlight'}
+                            </button>
+                            <button
+                              onClick={() => setPlaybackSpeed(playbackSpeed === 2 ? 1 : playbackSpeed + 0.5)}
+                              className="px-2.5 py-1 bg-slate-800 rounded-lg text-[11px] font-bold text-slate-200"
+                            >
+                              {playbackSpeed}x Speed
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Bottom Controls: AI Enhancement, Competitor Domain Blocker & Feedback Opt-Out */}
+                    <div className="p-5 bg-white grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-slate-200">
+                      <div className="space-y-2">
+                        <div className="text-xs font-bold text-slate-800">Founder Controls (FR-22, FR-25)</div>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            onClick={() => { setAiEnhanced(!aiEnhanced); showToast('AI Auto-Lighting, Noise Suppression & Captions toggled ($0.99/video)'); }}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                          >
+                            {aiEnhanced ? '✓ AI Lighting/Audio Active ($0.99)' : 'Enable AI Enhancement ($0.99)'}
+                          </button>
+                          <button
+                            onClick={() => { setSkipFeedback(!skipFeedback); showToast(!skipFeedback ? 'Marked video as "No Feedback Needed"' : 'Feedback collection re-enabled'); }}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                              skipFeedback ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 text-slate-700 border-slate-200'
+                            }`}
+                          >
+                            {skipFeedback ? '🔕 Feedback Opted-Out' : '🔔 Collecting Feedback'}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Competitor Domain Blocking (FR-28) */}
+                      <div className="space-y-2">
+                        <div className="text-xs font-bold text-slate-800">Competitor Domain Blocker (FR-28)</div>
+                        <form onSubmit={handleBlockDomain} className="flex gap-2">
+                          <input
+                            type="text"
+                            value={newBlockedDomain}
+                            onChange={(e) => setNewBlockedDomain(e.target.value)}
+                            placeholder="@competitor.com"
+                            className="flex-1 text-xs border border-slate-300 rounded-lg px-2.5 py-1.5"
+                          />
+                          <button type="submit" className="px-3 py-1.5 bg-rose-600 text-white text-xs font-semibold rounded-lg">
+                            Block
+                          </button>
+                        </form>
+                        <div className="flex flex-wrap gap-1.5">
+                          {blockedDomains.map(dom => (
+                            <span key={dom} className="text-[11px] bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full font-medium">
+                              🚫 {dom}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Column: Structured Video Feedback (No Ghosting - FR-24) */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-5">
+                    <div className="space-y-4">
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">FR-24 • Zero Ghosting</span>
+                        <h3 className="text-base font-bold text-slate-900 mt-0.5">Structured Video Feedback</h3>
+                        <p className="text-xs text-slate-500">
+                          Investors click 1-click reason tags after watching. Founders see anonymous top 3 reasons after 5+ views. (No gamification or badges).
+                        </p>
+                      </div>
+
+                      {skipFeedback ? (
+                        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
+                          Founder has marked this video as "No feedback needed" (FR-25).
+                        </div>
+                      ) : (
+                        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                          <div className="text-xs font-bold text-slate-800">Investor 1-Click Tag Selector:</div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {[
+                              'Traction too low',
+                              'Valuation slightly high',
+                              'Wrong stage',
+                              'Need clearer GTM CAC',
+                              'Strong technical team',
+                              'Great product demo'
+                            ].map(tag => {
+                              const active = selectedFeedbackTags.includes(tag);
+                              return (
+                                <button
+                                  key={tag}
+                                  onClick={() => setSelectedFeedbackTags(active ? selectedFeedbackTags.filter(t => t !== tag) : [...selectedFeedbackTags, tag])}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition ${
+                                    active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                                  }`}
+                                >
+                                  {active ? '✓ ' : '+ '}{tag}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <div className="pt-2">
+                            <div className="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                              <span>Quantitative Interest Signal:</span>
+                              <span className="text-indigo-600 font-bold">{interestSlider} / 100</span>
+                            </div>
+                            <input
+                              type="range"
+                              min="0"
+                              max="100"
+                              value={interestSlider}
+                              onChange={(e) => setInterestSlider(Number(e.target.value))}
+                              className="w-full accent-indigo-600"
+                            />
+                          </div>
+
+                          <button
+                            onClick={handleSubmitVideoFeedback}
+                            className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition"
+                          >
+                            Submit Anonymous Investor Feedback
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Aggregated Founder View (Unlocked at 5+ responses) */}
+                      <div className="space-y-2.5 pt-2 border-t border-slate-200">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-slate-900">Founder Aggregated Insights</span>
+                          <span className="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-semibold">
+                            {feedbackList.length} Views (Unlocked ≥5)
+                          </span>
+                        </div>
+                        <div className="space-y-1.5 text-xs">
+                          <div className="flex justify-between p-2 rounded-lg bg-slate-50">
+                            <span className="font-medium text-slate-700">#1 Valuation slightly high</span>
+                            <span className="font-bold text-slate-900">60% of passes</span>
+                          </div>
+                          <div className="flex justify-between p-2 rounded-lg bg-slate-50">
+                            <span className="font-medium text-slate-700">#2 Need clearer GTM CAC</span>
+                            <span className="font-bold text-slate-900">60% of passes</span>
+                          </div>
+                          <div className="flex justify-between p-2 rounded-lg bg-slate-50">
+                            <span className="font-medium text-slate-700">#3 Avg Quantitative Interest</span>
+                            <span className="font-bold text-emerald-600">
+                              {Math.round(feedbackList.reduce((acc, f) => acc + f.score, 0) / feedbackList.length)} / 100
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* =====================================================================
+                TAB 4: RISK DASHBOARD & TERM SHEET DRIFT DETECTION (FR 15, 27)
+               ===================================================================== */}
+            {activeTab === 'risk' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Left: Startup Risk Analytics & Peer Benchmarking (FR-15) */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <span className="text-[11px] font-bold uppercase text-indigo-600">FR-15 • Investor Risk Analytics</span>
+                        <h2 className="text-lg font-bold text-slate-900">Multi-Factor Risk Dashboard</h2>
+                        <p className="text-xs text-slate-500">Explainable sub-scores benchmarked against 420 peer Seed SaaS startups.</p>
+                      </div>
+                      <div className="text-right bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-xl">
+                        <div className="text-2xl font-extrabold text-emerald-700">24 / 100</div>
+                        <div className="text-[10px] font-bold text-emerald-800 uppercase">Low Overall Risk</div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3.5">
+                      {[
+                        { label: 'Market Risk', score: 18, avg: 42, tip: 'Growing DevOps Cloud FinOps market (32% CAGR); multi-region target.' },
+                        { label: 'Product Risk', score: 22, avg: 48, tip: 'Production v2.1 live; SOC2 Type I completed; 4/5 milestones hit.' },
+                        { label: 'Team Risk', score: 15, avg: 38, tip: '2nd-time technical founders; 100% LinkedIn & GitHub commit verified.' },
+                        { label: 'Traction Risk', score: 25, avg: 55, tip: '$28.4k Stripe-verified MRR; 118% NDR; low churn.' },
+                        { label: 'Financial Risk', score: 34, avg: 52, tip: '14 months runway @ $19k net burn. Raising $500k extends to 30 mos.' },
+                        { label: 'Execution Risk', score: 30, avg: 50, tip: 'Zero fabrication warnings; 90% of claims backed by primary proof.' },
+                      ].map((item, i) => (
+                        <div key={i} className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-bold text-slate-800">{item.label}</span>
+                            <div className="flex items-center gap-3">
+                              <span className="text-slate-400">Peer Avg: {item.avg}</span>
+                              <span className="font-extrabold text-indigo-600">{item.score} / 100</span>
+                            </div>
+                          </div>
+                          <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                            <div className="bg-indigo-600 h-full rounded-full" style={{ width: `${item.score}%` }}></div>
+                          </div>
+                          <p className="text-[11px] text-slate-500">💡 <span className="font-medium text-slate-700">Explainability:</span> {item.tip}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Right: Term Sheet Fairness & Drift Detection (FR-27) */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-5">
+                    <div className="space-y-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className="text-[11px] font-bold uppercase text-rose-600">FR-27 • Term Sheet Protection</span>
+                          <h2 className="text-lg font-bold text-slate-900">Term Sheet Drift Detector & Histogram</h2>
+                          <p className="text-xs text-slate-500">
+                            Automatically extracts terms and flags if an investor offers worse terms later in diligence.
+                          </p>
+                        </div>
+                        <div className="flex bg-slate-100 p-1 rounded-lg text-xs font-semibold">
+                          <button
+                            onClick={() => setTermVersion('initial')}
+                            className={`px-2.5 py-1 rounded ${termVersion === 'initial' ? 'bg-white shadow text-slate-900' : 'text-slate-500'}`}
+                          >
+                            Initial Template
+                          </button>
+                          <button
+                            onClick={() => setTermVersion('drifted')}
+                            className={`px-2.5 py-1 rounded ${termVersion === 'drifted' ? 'bg-rose-600 text-white shadow' : 'text-slate-500'}`}
+                          >
+                            Final Offer (Drift!)
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Term Comparison Table */}
+                      <div className="border border-slate-200 rounded-xl overflow-hidden text-xs">
+                        <div className="grid grid-cols-3 bg-slate-900 text-white font-bold p-3">
+                          <div>Extracted Term</div>
+                          <div>Initial Indication (Day 1)</div>
+                          <div>Final Term Sheet (Day 28)</div>
+                        </div>
+                        {[
+                          { term: 'Pre-Money Valuation', init: '$6,000,000', final: termVersion === 'drifted' ? '$5,200,000 ⚠️' : '$6,000,000', bad: termVersion === 'drifted' },
+                          { term: 'Investment Amount', init: '$500,000', final: '$500,000', bad: false },
+                          { term: 'Liquidation Preference', init: '1x Non-Participating', final: termVersion === 'drifted' ? '1.5x Participating ⚠️' : '1x Non-Participating', bad: termVersion === 'drifted' },
+                          { term: 'Board Seat Requirement', init: 'Observer Only', final: 'Observer Only', bad: false },
+                        ].map((row, idx) => (
+                          <div key={idx} className="grid grid-cols-3 p-3 border-t border-slate-200 items-center">
+                            <div className="font-semibold text-slate-800">{row.term}</div>
+                            <div className="text-slate-600">{row.init}</div>
+                            <div className={`font-bold ${row.bad ? 'text-rose-600 bg-rose-50 px-2 py-0.5 rounded' : 'text-emerald-700'}`}>
+                              {row.final}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Mandatory Public Investor Explanation Box */}
+                      {termVersion === 'drifted' && (
+                        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 space-y-2">
+                          <div className="flex items-center gap-2 text-xs font-bold text-rose-900">
+                            <Icon name="alert" size={15} />
+                            <span>TERM DRIFT DETECTED — Mandatory Investor Explanation Required:</span>
+                          </div>
+                          <textarea
+                            value={driftExplanation}
+                            onChange={(e) => setDriftExplanation(e.target.value)}
+                            className="w-full text-xs p-2.5 rounded-lg border border-rose-300 bg-white text-slate-800"
+                            rows={2}
+                          />
+                        </div>
+                      )}
+
+                      {/* Anonymized Investor Past Terms Histogram (FR-27) */}
+                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-slate-800">Normalized Investor Historical Terms Histogram (Seed Stage)</span>
+                          <span className="text-[11px] text-slate-500">Opt-in Anonymized Data</span>
+                        </div>
+                        <div className="grid grid-cols-4 gap-2 items-end h-24 pt-4 px-2">
+                          {[
+                            { range: '$4M-$5M', pct: 20 },
+                            { range: '$5M-$6M', pct: 50 },
+                            { range: '$6M-$8M', pct: 85 },
+                            { range: '$8M+', pct: 35 },
+                          ].map((b, i) => (
+                            <div key={i} className="flex flex-col items-center gap-1 h-full justify-end">
+                              <div className="w-full bg-indigo-500 rounded-t-md transition-all" style={{ height: `${b.pct}%` }}></div>
+                              <span className="text-[10px] font-semibold text-slate-600">{b.range}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* =====================================================================
+                TAB 5: DUE DILIGENCE, FINANCIAL SCRAPER & BLOCKCHAIN VAULT (FR 7, 17-20)
+               ===================================================================== */}
+            {activeTab === 'dataroom' && (
+              <div className="space-y-6">
+                {/* Automated Financial Scraper Snapshot (FR-19) */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[11px] font-bold uppercase text-emerald-600">FR-19 • Automated AI Financial Scraper</span>
+                      <h2 className="text-lg font-bold text-slate-900">Standardized Financial Snapshot (QuickBooks + SVB Bank Statements)</h2>
+                    </div>
+                    <button
+                      onClick={() => showToast('Re-scraped latest bank statement PDF. Runway & customer concentration verified!')}
+                      className="px-3.5 py-2 bg-slate-900 text-white text-xs font-semibold rounded-xl"
+                    >
+                      🔄 Sync Bank & QuickBooks PDF
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-xs text-slate-500">Extracted Annualized Run-Rate</div>
+                      <div className="text-xl font-extrabold text-slate-900 mt-1">$340,800 ARR</div>
+                      <div className="text-[11px] text-emerald-600 font-semibold mt-0.5">✓ 100% Reconciled with Bank</div>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-xs text-slate-500">Net Monthly Burn Rate</div>
+                      <div className="text-xl font-extrabold text-slate-900 mt-1">$19,200 / mo</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">Gross Burn: $47.6k/mo</div>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-xs text-slate-500">Cash Runway Remaining</div>
+                      <div className="text-xl font-extrabold text-indigo-600 mt-1">14.2 Months</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">$272k Cash on Hand</div>
+                    </div>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-xs text-slate-500">Customer Concentration</div>
+                      <div className="text-xl font-extrabold text-emerald-700 mt-1">Top 1 = 11%</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">Low Concentration Risk</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Two-Column DD Checklist + Blockchain Vault & Q&A */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Standardized DD Checklist & Tamper-Proof Blockchain Vault (FR-7, FR-17, FR-18) */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900">DD Checklist & Blockchain Document Vault (FR-7, FR-17, FR-18)</h3>
+                        <p className="text-xs text-slate-500">Free for first 5 investors ($49/mo after). Anchored on Ethereum/Solana.</p>
+                      </div>
+                      <span className="text-xs font-bold px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg">
+                        3 / 5 Free Investor Slots Used
+                      </span>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {docs.map((doc) => (
+                        <div key={doc.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold px-2 py-0.5 bg-slate-200 text-slate-800 rounded">{doc.category}</span>
+                              <span className="text-sm font-semibold text-slate-900">{doc.name}</span>
+                            </div>
+                            <div className="text-[11px] text-slate-500 mt-1">
+                              {doc.hash ? (
+                                <>⛓️ {doc.chain} Proof Hash: <code className="bg-white px-1.5 py-0.5 rounded border text-indigo-600">{doc.hash}</code> • Watermarked</>
+                              ) : (
+                                <span className="text-rose-600 font-semibold">⚠️ Missing Document — Auto-notified founder</span>
+                              )}
+                            </div>
+                          </div>
+                          <div>
+                            {doc.verified ? (
+                              <button
+                                onClick={() => showToast(`Audit Log: Priya Patel viewed ${doc.name} (IP logged + Watermarked)`)}
+                                className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-semibold text-slate-700"
+                              >
+                                View Audit Log
+                              </button>
+                            ) : (
+                              <button
+                                onClick={handleUploadAndHash}
+                                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-sm"
+                              >
+                                Upload & Hash to Chain
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Public & NDA-Protected Q&A Module (FR-20) */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-4">
+                    <div className="space-y-3">
+                      <h3 className="text-base font-bold text-slate-900">Structured Diligence Q&A Module (FR-20)</h3>
+                      <p className="text-xs text-slate-500">Founder answers once; shared across Public or NDA-Protected investor tiers.</p>
+
+                      <div className="space-y-3">
+                        {qaList.map((item) => (
+                          <div key={item.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-semibold text-slate-500">Asked by {item.askedBy}</span>
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${item.scope === 'Public' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>
+                                {item.scope}
+                              </span>
+                            </div>
+                            <div className="text-xs font-bold text-slate-900">Q: {item.q}</div>
+                            <div className="text-xs text-slate-700">A: {item.a}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!newQuestion) return;
+                        setQaList([...qaList, { id: Date.now(), q: newQuestion, a: 'Founder notified. Smart SaaS DD template answer drafted.', scope: 'NDA-Protected', askedBy: 'Current Investor' }]);
+                        setNewQuestion('');
+                        showToast('Question posted to Founder Q&A hub!');
+                      }}
+                      className="flex gap-2 pt-3 border-t border-slate-100"
+                    >
+                      <input
+                        type="text"
+                        value={newQuestion}
+                        onChange={(e) => setNewQuestion(e.target.value)}
+                        placeholder="Ask a due diligence question (e.g., SOC2 timeline, cohort churn)..."
+                        className="flex-1 text-xs border border-slate-300 rounded-xl px-3 py-2"
+                      />
+                      <button type="submit" className="px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl">
+                        Post Q&A
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* =====================================================================
+                TAB 6: SYNDICATES, PRO-RATA ENGINE & POST-INVESTMENT HUB (FR 29-34)
+               ===================================================================== */}
+            {activeTab === 'syndicates' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Syndicate Formation & Co-Investment Hub (FR-29, FR-31) */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <span className="text-[11px] font-bold uppercase text-amber-600">FR-29 & FR-31 • Carlos (Syndicate Lead)</span>
+                        <h2 className="text-lg font-bold text-slate-900">CloudPulse AI Seed SPV Syndicate</h2>
+                        <p className="text-xs text-slate-500">Automated SPV Agreement + DocuSign e-Signature + Follower Commitment Tracking</p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                        {Math.round((syndicateCommitted / 250000) * 100)}% Filled
+                      </span>
+                    </div>
+
+                    {/* Progress Bar */}
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                      <div className="flex justify-between text-xs font-bold">
+                        <span>Committed: ${syndicateCommitted.toLocaleString()}</span>
+                        <span className="text-slate-500">Target Allocation: $250,000</span>
+                      </div>
+                      <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-300"
+                          style={{ width: `${Math.min(100, (syndicateCommitted / 250000) * 100)}%` }}
+                        ></div>
+                      </div>
+                      <div className="flex justify-between text-[11px] text-slate-500">
+                        <span>Min Ticket: $5,000 • Carry: 15%</span>
+                        <span>Closes in 9 Days</span>
+                      </div>
+                    </div>
+
+                    {/* Interactive LP Commitment */}
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <input
+                        type="number"
+                        step="5000"
+                        value={myCommitment}
+                        onChange={(e) => setMyCommitment(Number(e.target.value))}
+                        className="border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold w-36"
+                      />
+                      <button
+                        onClick={() => {
+                          setSyndicateCommitted(prev => prev + myCommitment);
+                          showToast(`🎉 Signed SPV Syndicate Docs & Committed $${myCommitment.toLocaleString()}!`);
+                        }}
+                        className="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition"
+                      >
+                        ✍️ e-Sign Syndicate SPV & Commit ${myCommitment.toLocaleString()}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Pro-Rata Rights Engine & Cap Table Sync (FR-30) */}
+                  <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-[11px] font-bold uppercase text-indigo-600">FR-30 • Carta / Pulley Cap Table API Sync</span>
+                          <h2 className="text-lg font-bold text-slate-900">Automated Pro-Rata Rights Tracker</h2>
+                        </div>
+                        <span className="text-xs font-bold px-2.5 py-1 bg-amber-100 text-amber-900 rounded-lg">
+                          ⏰ Expires in 30 Days
+                        </span>
+                      </div>
+
+                      <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
+                        <div className="text-xs font-bold text-indigo-950">
+                          🔔 Pro-Rata Alert for James Mercer (Pre-Seed Investor):
+                        </div>
+                        <p className="text-xs text-indigo-900">
+                          CloudPulse AI is raising a <span className="font-bold">$500,000 Seed Round</span>. Invest <span className="font-extrabold underline">$21,500</span> to maintain your <span className="font-extrabold">4.30% ownership stake</span>.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                        <div className="p-2.5 rounded-lg bg-slate-50 border">
+                          <span className="text-slate-400 block text-[10px]">Current Stake</span>
+                          <span className="font-bold text-slate-800">4.30%</span>
+                        </div>
+                        <div className="p-2.5 rounded-lg bg-slate-50 border">
+                          <span className="text-slate-400 block text-[10px]">Pro-Rata Check</span>
+                          <span className="font-bold text-indigo-600">$21,500</span>
+                        </div>
+                        <div className="p-2.5 rounded-lg bg-slate-50 border">
+                          <span className="text-slate-400 block text-[10px]">Status</span>
+                          <span className="font-bold text-emerald-700">{proRataExercised ? 'Exercised ✓' : 'Action Needed'}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      disabled={proRataExercised}
+                      onClick={() => { setProRataExercised(true); showToast('✓ Pro-Rata right exercised ($21,500)! Synced with Carta Cap Table.'); }}
+                      className={`w-full py-2.5 rounded-xl text-xs font-bold transition ${
+                        proRataExercised ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-900 hover:bg-slate-800 text-white'
+                      }`}
+                    >
+                      {proRataExercised ? '✓ Pro-Rata Allocation Locked ($21,500)' : 'Exercise Pro-Rata Rights ($21,500) to Maintain 4.3%'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Post-Investment Portfolio Dashboard & 1-Click Founder Reporting (FR-32, FR-33) */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-[11px] font-bold uppercase text-emerald-600">FR-32 & FR-33 • Post-Investment Visibility</span>
+                      <h3 className="text-base font-bold text-slate-900">Investor Portfolio Tracker & 1-Click Founder Monthly Report</h3>
+                    </div>
+                    <button
+                      onClick={() => { setMonthlyReportSent(true); showToast('📨 1-Click Monthly Investor Update sent to all 6 portfolio investors!'); }}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition"
+                    >
+                      {monthlyReportSent ? '✓ May Investor Digest Sent' : '📨 Send 1-Click Monthly Founder Report'}
+                    </button>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500">
+                          <th className="py-2.5 px-3">Portfolio Startup</th>
+                          <th className="py-2.5 px-3">Invested / Ownership</th>
+                          <th className="py-2.5 px-3">MRR & Trend</th>
+                          <th className="py-2.5 px-3">Runway</th>
+                          <th className="py-2.5 px-3">Last Report</th>
+                          <th className="py-2.5 px-3">Exit / Return Est.</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 font-medium">
+                        <tr>
+                          <td className="py-3 px-3 font-bold text-slate-900">CloudPulse AI (Platform)</td>
+                          <td className="py-3 px-3">$50,000 (4.3%)</td>
+                          <td className="py-3 px-3 text-emerald-600 font-bold">$28.4k (+14% MoM)</td>
+                          <td className="py-3 px-3">14.2 mos</td>
+                          <td className="py-3 px-3">{monthlyReportSent ? 'Just now' : '12 days ago'}</td>
+                          <td className="py-3 px-3"><span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded font-bold">2.4x MOIC (Markup)</span></td>
+                        </tr>
+                        <tr>
+                          <td className="py-3 px-3 font-bold text-slate-900">FinLedger (Off-Platform Added)</td>
+                          <td className="py-3 px-3">$25,000 (1.8%)</td>
+                          <td className="py-3 px-3 text-emerald-600 font-bold">$84.0k (+9% MoM)</td>
+                          <td className="py-3 px-3">19.0 mos</td>
+                          <td className="py-3 px-3">6 days ago</td>
+                          <td className="py-3 px-3"><span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded font-bold">3.8x Series A</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+          </main>
+
+          {/* Pricing & Micro-Transactions Modal (FR-13 & FR-14) */}
+          {pricingModal && (
+            <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between border-b pb-3">
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900">Freemium, Success-Based & Micro-Transaction Pricing (FR-13, FR-14)</h3>
+                    <p className="text-xs text-slate-500">Founder-friendly pricing with refunded micro-intros if no response in 7 days.</p>
+                  </div>
+                  <button onClick={() => setPricingModal(false)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200">
+                    <Icon name="x" size={16} />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                  <div className="p-4 rounded-xl border border-slate-200 space-y-2">
+                    <div className="font-bold text-slate-900 text-sm">Free Tier</div>
+                    <div className="text-2xl font-extrabold">$0<span className="text-xs font-normal text-slate-500">/mo</span></div>
+                    <ul className="space-y-1 text-slate-600 pt-2">
+                      <li>✓ Full Verified Profile</li>
+                      <li>✓ Top 50 Matched Investors</li>
+                      <li>✓ 2 Intro Requests / month</li>
+                    </ul>
+                  </div>
+                  <div className="p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50/30 space-y-2">
+                    <div className="font-bold text-indigo-950 text-sm">Founder Pro</div>
+                    <div className="text-2xl font-extrabold text-indigo-600">$19<span className="text-xs font-normal text-slate-500">/mo</span></div>
+                    <ul className="space-y-1 text-slate-700 pt-2">
+                      <li>✓ Unlimited Mutual Intros</li>
+                      <li>✓ Guided Video Pitch + Analytics</li>
+                      <li>✓ 1% Success Fee (Capped at $5k)</li>
+                    </ul>
+                  </div>
+                  <div className="p-4 rounded-xl border border-slate-200 space-y-2">
+                    <div className="font-bold text-slate-900 text-sm">Investor Pro</div>
+                    <div className="text-2xl font-extrabold">$29<span className="text-xs font-normal text-slate-500">/mo</span></div>
+                    <ul className="space-y-1 text-slate-600 pt-2">
+                      <li>✓ Advanced Risk & DD Filters</li>
+                      <li>✓ Pro-Rata & Portfolio Hub</li>
+                      <li>✓ Institutional VDR ($500+/mo)</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="text-xs font-bold text-slate-800">On-Demand Micro-Transactions (FR-14):</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                    <button onClick={() => { setPricingModal(false); showToast('Purchased $5 Intro Request (Auto-refunded if no reply in 7 days)!'); }} className="p-2.5 bg-white border rounded-lg hover:border-indigo-500 text-left">
+                      <div className="font-bold text-indigo-600">$5 / Intro Request</div>
+                      <div className="text-[11px] text-slate-500">100% Refunded if no reply in 7d</div>
+                    </button>
+                    <button onClick={() => { setPricingModal(false); showToast('Generated AI Investor Shortlist ($20)!'); }} className="p-2.5 bg-white border rounded-lg hover:border-indigo-500 text-left">
+                      <div className="font-bold text-indigo-600">$20 AI Shortlist</div>
+                      <div className="text-[11px] text-slate-500">Custom 25 high-conviction fits</div>
+                    </button>
+                    <button onClick={() => { setPricingModal(false); showToast('Booked Platform Pitch Deck Review ($50)!'); }} className="p-2.5 bg-white border rounded-lg hover:border-indigo-500 text-left">
+                      <div className="font-bold text-indigo-600">$50 Deck Review</div>
+                      <div className="text-[11px] text-slate-500">Platform-assisted DD audit</div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
